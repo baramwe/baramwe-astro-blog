@@ -1,0 +1,146 @@
+---
+/**
+ * 골프장 지도 (라운드 상세 하단)
+ * - 한국(KR): 네이버 지도(NCP Maps JS v3). 좌표(lat/lng)와 NAVER_MAP_KEY_ID 가 있어야 그린다.
+ * - 해외: 구글 지도 embed (키 없이 q= 검색어 또는 좌표).
+ * 지도를 못 그리면 map_url 로 여는 버튼만 남긴다. 지도는 화면 근처에 올 때 불러온다(모바일 데이터 절약).
+ */
+interface Props {
+  name: string
+  countryCode: string
+  mapUrl: string | null
+  lat: number | null
+  lng: number | null
+  naverKeyId?: string
+}
+
+const { name, countryCode, mapUrl, lat, lng, naverKeyId } = Astro.props
+const isKR = countryCode === 'KR'
+const hasCoords = typeof lat === 'number' && typeof lng === 'number'
+
+// 해외: 저장된 구글 지도 검색 링크의 query 를 embed 에 그대로 쓴다. 좌표가 있으면 좌표 우선.
+let googleQuery: string | null = null
+if (!isKR) {
+  if (hasCoords) googleQuery = `${lat},${lng}`
+  else if (mapUrl) {
+    try { googleQuery = new URL(mapUrl).searchParams.get('query') } catch { googleQuery = null }
+  }
+}
+const googleEmbed = googleQuery
+  ? `https://maps.google.com/maps?q=${encodeURIComponent(googleQuery)}&z=14&hl=ko&output=embed`
+  : null
+
+const showNaver = isKR && hasCoords && !!naverKeyId
+const linkLabel = isKR ? '네이버 지도에서 열기' : '구글 지도에서 열기'
+const show = showNaver || !!googleEmbed || !!mapUrl
+---
+{show && (
+  <section class="mb-4" aria-label={`${name} 지도`}>
+    {showNaver && (
+      <div
+        class="club-map-naver g-card !p-0 overflow-hidden h-56 sm:h-72 bg-kb-sunken"
+        data-key-id={naverKeyId}
+        data-lat={lat}
+        data-lng={lng}
+        data-name={name}
+        role="img"
+        aria-label={`${name} 위치 지도`}
+      ></div>
+    )}
+    {googleEmbed && (
+      <div class="g-card !p-0 overflow-hidden h-56 sm:h-72 bg-kb-sunken">
+        <iframe
+          src={googleEmbed}
+          title={`${name} 구글 지도`}
+          class="block w-full h-full border-0"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen
+        ></iframe>
+      </div>
+    )}
+    {mapUrl && (
+      <div class="mt-2 text-center">
+        <a
+          href={mapUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="g-btn-ghost inline-flex items-center gap-1.5 text-sm text-kb-primary hover:border-kb-primary hover:bg-kb-hover"
+        >
+          {linkLabel}<span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    )}
+  </section>
+)}
+
+<script>
+  // NCP Maps JS v3 는 한 번만 불러온다. 인증 실패(서비스 URL 미등록 등)면 지도 칸을 숨기고 버튼만 남긴다.
+  type NaverMaps = any
+  let loading: Promise<NaverMaps> | null = null
+  function loadNaver(keyId: string): Promise<NaverMaps> {
+    const w = window as any
+    if (w.naver?.maps) return Promise.resolve(w.naver.maps)
+    if (!loading) {
+      loading = new Promise((resolve, reject) => {
+        // 인증 실패는 지도를 만든 뒤에도 비동기로 온다 — 그때는 지도 칸을 모두 숨긴다
+        w.navermap_authFailure = () => {
+          document.querySelectorAll<HTMLElement>('.club-map-naver').forEach((el) => (el.style.display = 'none'))
+          reject(new Error('naver map auth failure'))
+        }
+        const s = document.createElement('script')
+        s.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(keyId)}`
+        s.async = true
+        s.onload = () => (w.naver?.maps ? resolve(w.naver.maps) : reject(new Error('naver maps missing')))
+        s.onerror = () => reject(new Error('naver maps load error'))
+        document.head.appendChild(s)
+      })
+    }
+    return loading
+  }
+
+  function draw(el: HTMLElement) {
+    const { keyId, lat, lng, name } = el.dataset
+    if (!keyId || !lat || !lng) return
+    loadNaver(keyId)
+      .then((maps) => {
+        const pos = new maps.LatLng(Number(lat), Number(lng))
+        // 모바일: 한 손가락 드래그가 페이지 스크롤을 뺏지 않도록 이동은 끄고 +/- 버튼으로만 확대한다
+        const map = new maps.Map(el, {
+          center: pos,
+          zoom: 14,
+          draggable: false,
+          pinchZoom: false,
+          scrollWheel: false,
+          disableDoubleTapZoom: true,
+          disableDoubleClickZoom: true,
+          keyboardShortcuts: false,
+          zoomControl: true,
+          zoomControlOptions: { position: maps.Position.TOP_RIGHT, style: maps.ZoomControlStyle.SMALL },
+          mapDataControl: false,
+          scaleControl: false,
+          logoControlOptions: { position: maps.Position.BOTTOM_LEFT },
+        })
+        new maps.Marker({ position: pos, map, title: name })
+      })
+      .catch(() => {
+        el.style.display = 'none'
+      })
+  }
+
+  const els = document.querySelectorAll<HTMLElement>('.club-map-naver')
+  if (els.length) {
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue
+          io.unobserve(e.target)
+          draw(e.target as HTMLElement)
+        }
+      }, { rootMargin: '200px' })
+      els.forEach((el) => io.observe(el))
+    } else {
+      els.forEach(draw)
+    }
+  }
+</script>

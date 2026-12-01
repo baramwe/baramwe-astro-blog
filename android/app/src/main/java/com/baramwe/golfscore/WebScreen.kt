@@ -260,6 +260,8 @@ class WebScreen(
     private inner class Client : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url.toString()
+            // iframe(골프장 구글 지도 등) 안의 이동은 iframe 이 처리하게 둔다
+            if (!request.isForMainFrame) return false
             if (isOurs(url)) return false
             openExternal(url) // 외부 링크는 브라우저로
             return true

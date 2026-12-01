@@ -2,7 +2,11 @@
 import GolfLayout from '../../../../../../layouts/GolfLayout.astro'
 import { getDB } from '../../../../../../lib/auth/db'
 import { countClubRounds, countryName, getRound } from '../../../../../../lib/golf/repo'
+import ClubMap from '../../../../../../components/golf/ClubMap.astro'
 export const prerender = false
+
+// 네이버 지도(NCP Maps) Client ID — 브라우저에 노출되는 공개 키. 없으면 한국 골프장은 '네이버 지도에서 열기' 버튼만
+const naverKeyId = (Astro.locals.runtime?.env as { NAVER_MAP_KEY_ID?: string } | undefined)?.NAVER_MAP_KEY_ID
 
 const db = getDB(Astro.locals, Astro.request)!
 const round = await getRound(db, Astro.locals.golf!.user.id, String(Astro.params.id))
@@ -106,4 +110,13 @@ const cellClass = (s: number | null, par: number) => {
       </a>
     </div>
   )}
+
+  <ClubMap
+    name={round.club_name}
+    countryCode={round.country_code}
+    mapUrl={round.map_url}
+    lat={round.lat}
+    lng={round.lng}
+    naverKeyId={naverKeyId}
+  />
 </GolfLayout>
