@@ -37,7 +37,7 @@ function writeCache(idx: Index) {
 
 const hrefOf = (h: Hit) => (h.kind === 'query' ? `${BASE}/rounds?q=${encodeURIComponent(h.name)}` : h.kind === 'club' ? `${BASE}/rounds?club=${encodeURIComponent(h.id)}` : `${BASE}/friends/${encodeURIComponent(h.id)}`)
 
-export default function GolfSearch({ autoFocus = false }: { autoFocus?: boolean }) {
+export default function GolfSearch({ autoFocus = false, className = '' }: { autoFocus?: boolean; className?: string }) {
   const [index, setIndex] = useState<Index | null>(null)
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
@@ -116,7 +116,7 @@ export default function GolfSearch({ autoFocus = false }: { autoFocus?: boolean 
   const firstPlayer = hits.findIndex((h) => h.kind === 'player')
 
   return (
-    <div ref={boxRef} className="relative min-w-0 flex-1">
+    <div ref={boxRef} className={`relative min-w-0 flex-1 ${className}`}>
       <input
         type="search"
         inputMode="search"

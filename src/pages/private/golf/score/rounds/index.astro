@@ -2,7 +2,7 @@
 import GolfLayout from '../../../../../layouts/GolfLayout.astro'
 import RoundList from '../../../../../components/golf/RoundList.astro'
 import { getDB } from '../../../../../lib/auth/db'
-import { countryName, listRounds, periodSummary } from '../../../../../lib/golf/repo'
+import { countryName, getClubMapInfo, listRounds, periodSummary } from '../../../../../lib/golf/repo'
 import { searchRounds } from '../../../../../lib/golf/area-search'
 export const prerender = false
 
@@ -12,11 +12,20 @@ const userId = Astro.locals.golf!.user.id
 const clubId = Astro.url.searchParams.get('club') || undefined
 // ?q=<검색어> 면 골프장 이름·나라·지역 검색 결과 (지역으로 찾은 해외 라운드는 같은 여행 라운드도 함께)
 const q = clubId ? '' : (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 50)
-const [rounds, overall] = await Promise.all([
+const [rounds, overall, club] = await Promise.all([
   listRounds(db, userId, 2000, undefined, 'new', clubId),
   clubId ? periodSummary(db, userId) : Promise.resolve(null),
+  clubId ? getClubMapInfo(db, clubId) : Promise.resolve(null),
 ])
 const clubName = clubId ? rounds[0]?.club_name : undefined
+
+// 골프장 지도 바로가기 — 국내는 네이버, 해외는 구글. 저장된 map_url 이 없으면 골프장 이름으로 지도 검색
+const clubIsKR = club?.country_code === 'KR'
+const clubMapHref = club
+  ? club.map_url || (clubIsKR
+    ? `https://map.naver.com/p/search/${encodeURIComponent(club.name)}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(club.name)}`)
+  : null
 const found = q ? searchRounds(rounds, q, countryName) : null
 
 // 골프장 평균 — 18홀 + 본인 스코어가 있는 라운드만 (periodSummary 의 전체 평균과 같은 기준)
@@ -64,5 +73,17 @@ const diffText = diff == null ? '' : diff === 0 ? '±0' : diff > 0 ? `+${diff}` 
   {rounds.length === 0
     ? <p class="g-card text-[15px] text-kb-text text-center">아직 기록이 없어요.</p>
     : <RoundList rounds={rounds} />}
+  {clubMapHref && (
+    <div class="mt-4 text-center">
+      <a
+        href={clubMapHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="g-btn-ghost inline-flex items-center gap-1.5 text-sm text-kb-primary hover:border-kb-primary hover:bg-kb-hover"
+      >
+        {clubIsKR ? '네이버 지도에서 보기' : '구글 지도에서 보기'}<span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  )}
   </>)}
 </GolfLayout>

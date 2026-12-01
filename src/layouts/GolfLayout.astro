@@ -113,7 +113,8 @@ const app = isGolfApp(Astro.request, Astro.url)
           </span>
           <span class="hidden min-[400px]:inline">스코어</span>
         </a>
-        <GolfSearch client:idle />
+        {/* -mr-px: 메뉴(⚙)와의 간격에서 1px 가져와 검색창 폭을 1px 넓힌다 */}
+        <GolfSearch client:idle className="-mr-px" />
         <details id="golf-menu" class="relative shrink-0">
           <summary aria-label="메뉴" title="메뉴" class={`list-none cursor-pointer select-none inline-flex h-8 w-8 items-center justify-center rounded text-lg leading-none transition-colors hover:bg-kb-hover [&::-webkit-details-marker]:hidden ${menuActive ? 'text-kb-primary' : 'text-kb-subdued'}`}>⚙</summary>
           <div class="absolute right-0 top-full z-30 mt-2 w-48 overflow-hidden rounded border border-kb-border bg-kb-panel py-1 text-kb-text shadow-[0_3px_10px_rgba(0,0,0,.52),0_6px_14px_rgba(0,0,0,.28)]">

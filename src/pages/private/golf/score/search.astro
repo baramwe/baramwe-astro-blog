@@ -5,5 +5,6 @@ export const prerender = false
 // 검색 전용 화면 — 앱은 헤더 검색창이 없어서 네이티브 상단 검색 버튼이 이 페이지를 연다
 ---
 <GolfLayout title="검색">
-  <GolfSearch client:load autoFocus />
+  {/* -mx-[1.5px]: 좌우 여백에서 1.5px 씩 가져와 입력창 폭을 3px 넓힌다 (가운데 정렬 유지) */}
+  <GolfSearch client:load autoFocus className="-mx-[1.5px]" />
 </GolfLayout>

@@ -172,6 +172,12 @@ export async function deleteClub(db: D1Database, clubId: string): Promise<void> 
   await db.batch([db.prepare(`DELETE FROM golf_clubs WHERE id = ?`).bind(clubId), clearStatsCacheStmt(db)])
 }
 
+/** 골프장 지도 링크용 정보 (KR=네이버, 해외=구글). 없으면 null */
+export async function getClubMapInfo(db: D1Database, clubId: string): Promise<{ name: string; country_code: string; map_url: string | null } | null> {
+  return db.prepare(`SELECT name, country_code, map_url FROM golf_clubs WHERE id = ?`)
+    .bind(clubId).first<{ name: string; country_code: string; map_url: string | null }>()
+}
+
 // ───────────────────────── 플레이어 ─────────────────────────
 
 export interface Player { id: string; display_name: string; is_self: number }
