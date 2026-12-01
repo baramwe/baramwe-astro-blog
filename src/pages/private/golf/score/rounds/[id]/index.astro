@@ -1,7 +1,7 @@
 ---
 import GolfLayout from '../../../../../../layouts/GolfLayout.astro'
 import { getDB } from '../../../../../../lib/auth/db'
-import { countClubRounds, countryName, getRound } from '../../../../../../lib/golf/repo'
+import { countClubRounds, getRound, placeLabel } from '../../../../../../lib/golf/repo'
 import ClubMap from '../../../../../../components/golf/ClubMap.astro'
 export const prerender = false
 
@@ -13,6 +13,8 @@ const round = await getRound(db, Astro.locals.golf!.user.id, String(Astro.params
 if (!round) return new Response('Not found', { status: 404 })
 // 이 골프장에서 2번 이상 쳤으면 하단에 '더 보기' (그 골프장 라운드 목록으로)
 const clubRounds = await countClubRounds(db, Astro.locals.golf!.user.id, round.club_id)
+// 상단 '날짜 · 지역' — 국내는 지역만(경기 화성시), 해외는 나라 + 지역(일본 구마모토현)
+const place = placeLabel(round.country_code, round.region)
 
 // 내 스코어는 상단 정보 카드 우측에, 동반자는 아래 가로 카드로
 const me = round.players.find((p) => p.is_self)
@@ -41,7 +43,7 @@ const cellClass = (s: number | null, par: number) => {
   <div class="g-card mb-4">
     <div class="flex items-start gap-3">
       <div class="min-w-0 flex-1">
-        <div class="text-xs text-kb-subdued">{round.played_on}{round.country_code !== 'KR' && ` · ${countryName(round.country_code)}`}{round.tee ? ` · ${round.tee} 티` : ''}</div>
+        <div class="text-xs text-kb-subdued">{round.played_on}{place && ` · ${place}`}{round.tee ? ` · ${round.tee} 티` : ''}</div>
         <h1 class="text-xl font-bold">{round.club_name}</h1>
         <div class="text-sm text-kb-text">{round.front_course}{round.back_course ? ` → ${round.back_course}` : ' (9홀)'}{totalPar !== 72 && ` · PAR ${totalPar}`}</div>
       </div>

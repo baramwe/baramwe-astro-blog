@@ -291,7 +291,7 @@ async function periodSummaryRaw(db: D1Database, ownerId: string, year?: string):
 }
 
 export interface RoundDetail {
-  id: string; played_on: string; club_id: string; club_name: string; country_code: string
+  id: string; played_on: string; club_id: string; club_name: string; country_code: string; region: string | null
   /** 골프장 지도 링크(KR=네이버 플레이스, 해외=구글 지도)와 좌표. 없으면 null */
   map_url: string | null; lat: number | null; lng: number | null
   front_course_id: string; front_course: string; back_course_id: string | null; back_course: string | null
@@ -307,7 +307,7 @@ export interface RoundDetail {
 /** 소유자가 아니면 null (호출부는 404로 응답 — 존재 여부를 숨긴다) */
 export async function getRound(db: D1Database, ownerId: string, roundId: string): Promise<RoundDetail | null> {
   const r = await db.prepare(
-    `SELECT r.id, r.played_on, r.club_id, c.name AS club_name, c.country_code,
+    `SELECT r.id, r.played_on, r.club_id, c.name AS club_name, c.country_code, c.region,
             c.map_url, c.lat, c.lng,
             r.front_course_id, fc.name AS front_course, fc.pars_json AS front_pars,
             r.back_course_id, bc.name AS back_course, bc.pars_json AS back_pars,
