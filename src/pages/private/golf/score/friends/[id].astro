@@ -3,7 +3,7 @@ import GolfLayout from '../../../../../layouts/GolfLayout.astro'
 import BuddyRecord from '../../../../../components/golf/BuddyRecord.astro'
 import Dropdown from '../../../../../components/golf/Dropdown.astro'
 import { getDB } from '../../../../../lib/auth/db'
-import { countryName, getBuddy } from '../../../../../lib/golf/repo'
+import { getBuddy, placeLabel } from '../../../../../lib/golf/repo'
 export const prerender = false
 
 // 집계 기간: 골친 목록과 같은 조건 (전체 / 최근 5·10 라운드)
@@ -73,7 +73,7 @@ const winRate = Math.round((buddy.wins / (buddy.rounds || 1)) * 100)
         <li>
           <a href={`/private/golf/score/rounds/${r.id}`} class="g-card flex items-center gap-3 !px-3.5 !py-4 hover:border-kb-primary">
             <div class="min-w-0 flex-1">
-              <div class="text-[14px] text-kb-subdued">{r.played_on} · {countryName(r.country_code)}{r.region ? ` ${r.region}` : ''}</div>
+              <div class="text-[14px] text-kb-subdued">{r.played_on}{placeLabel(r.country_code, r.region) && ` · ${placeLabel(r.country_code, r.region)}`}</div>
               <div class="mt-0.5 truncate text-[18px] font-semibold">
                 {r.club_name}
                 <span class="ml-1 text-[14px] font-normal text-kb-subdued">{r.front_course}{r.back_course ? ` · ${r.back_course}` : ' (9홀)'}</span>

@@ -191,7 +191,7 @@ export default function ClubManager({ clubs, countries }: Props) {
               <div className="flex items-center gap-2">
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold truncate">{c.name}</div>
-                  <div className="text-xs text-kb-subdued">{countries[c.country_code] ?? c.country_code}{c.region ? ` · ${c.region}` : ''}</div>
+                  <div className="text-xs text-kb-subdued">{[c.country_code === 'KR' ? '' : (countries[c.country_code] ?? c.country_code), c.region ?? ''].filter(Boolean).join(' · ')}</div>
                 </div>
                 <button className="text-xs text-kb-primary" onClick={() => setEditingClub(editingClub === c.id ? null : c.id)}>{editingClub === c.id ? '닫기' : '수정'}</button>
                 <button className="text-xs text-kb-primary" onClick={() => setAddingCourseFor(open ? '' : c.id)}>{open ? '닫기' : '+ 코스'}</button>

@@ -44,6 +44,9 @@ export const COUNTRIES: Record<string, string> = {
   MY: '말레이시아', ID: '인도네시아', US: '미국', AU: '호주', NZ: '뉴질랜드', ES: '스페인', GB: '영국', XX: '미상',
 }
 export const countryName = (code: string) => COUNTRIES[code] ?? code
+/** 나라 + 지역 표기. 국내(KR)는 '한국' 없이 지역만 (예: '경기 화성시') */
+export const placeLabel = (code: string, region: string | null) =>
+  [code === 'KR' ? '' : countryName(code), region ?? ''].filter(Boolean).join(' ')
 
 /** ISO alpha-2 → 국기 이모지. 한국·미지정(XX)·형식 외 코드는 빈 문자열 */
 export function countryFlag(code: string): string {
