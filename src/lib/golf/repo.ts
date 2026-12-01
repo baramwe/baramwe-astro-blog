@@ -178,6 +178,19 @@ export async function getClubMapInfo(db: D1Database, clubId: string): Promise<{ 
     .bind(clubId).first<{ name: string; country_code: string; map_url: string | null }>()
 }
 
+/** 골프장 이름 목록 → 지도 링크용 정보 (검색 결과 화면). D1 바인드 변수 상한(100) 때문에 나눠 조회한다 */
+export async function listClubMapInfos(db: D1Database, names: string[]): Promise<{ name: string; country_code: string; map_url: string | null }[]> {
+  const out: { name: string; country_code: string; map_url: string | null }[] = []
+  for (let i = 0; i < names.length; i += 90) {
+    const chunk = names.slice(i, i + 90)
+    const { results } = await db.prepare(
+      `SELECT name, country_code, map_url FROM golf_clubs WHERE name IN (${chunk.map(() => '?').join(',')})`
+    ).bind(...chunk).all<{ name: string; country_code: string; map_url: string | null }>()
+    out.push(...results)
+  }
+  return out
+}
+
 // ───────────────────────── 플레이어 ─────────────────────────
 
 export interface Player { id: string; display_name: string; is_self: number }
